@@ -328,6 +328,7 @@ const TABS = [
 ];
 function go(tab){ CUR = tab; try { sessionStorage.setItem('hub-tab', tab); } catch(_){} render(); window.scrollTo(0,0); }
 function render(){
+  if (S && PREV_ITEMS && expireRadar(S, today())) setTimeout(save, 0);
   $('#tabs').innerHTML = TABS.map(t => '<button data-tab="'+t[0]+'" class="'+(CUR===t[0]?'on':'')+'">'+t[2]+t[1]+'</button>').join('');
   const v = {today:viewToday, tasks:viewTasks, work:viewWork, radar:viewRadar, more:viewMore}[CUR] || viewToday;
   const [title, sub, html] = v();
@@ -448,7 +449,7 @@ function viewRadar(){
     h += '<div class="rc"><div class="tt">'+esc(c.title)+'</div>';
     if (c.why) h += '<div class="why">'+esc(c.why)+'</div>';
     if (c.action) h += '<div class="act">→ '+esc(c.action)+'</div>';
-    h += '<div class="m"><span>'+f[2]+' '+esc(f[1])+'</span>'+(c.when?'<span>📅 '+esc(dayLabel(c.when))+(c.time?' '+esc(fmtTime(c.time)):'')+'</span>':'')+(c.source?'<span>'+esc(c.source)+'</span>':'')+'<span class="pill">'+esc(st[1])+'</span></div>';
+    h += '<div class="m"><span>'+f[2]+' '+esc(f[1])+'</span>'+(c.when?'<span>📅 '+esc(dayLabel(c.when))+(c.time?' '+esc(fmtTime(c.time)):'')+'</span>':'')+(c.source?'<span>'+esc(c.source)+'</span>':'')+'<span class="pill">'+esc(st[1])+'</span>'+(c.autoDismissed && c.status==='dismissed'?'<span>Auto-dismissed: date passed</span>':'')+'</div>';
     h += '<div class="btns">';
     if (c.url && isWeb(c.url)) h += '<button class="btn" data-url="'+esc(webUrl(c.url))+'">Open</button>';
     if (c.status !== 'saved') h += '<button class="btn pri" data-rc="'+esc(c.id)+'|saved">Save</button>';

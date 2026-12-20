@@ -348,6 +348,54 @@ async function ghSync(local, adopt){
   finally { GH.busy = false; }
 }
 
+/* ============ Radar: auto-dismiss unseen cards whose date has passed (shared by the PC app and the iPhone app) ============ */
+// A card still marked "new" (never looked at) whose date is before today is dismissed once, automatically.
+// The date is the card's own date ("when"); if it has none, it is read from the title and summary
+// ("today", "this Saturday", "1 week to go", "until November 30"...), counted from the day the card arrived.
+// It is not counted as "Dismissed by you", so Radar doesn't learn to show fewer like it. "Bring back" keeps it back.
+const RX_MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const RX_DOW = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function rxYmd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function rxDate(s){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||'')); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; }
+function radarEndDay(c){
+  if (c.when) return String(c.when).slice(0, 10);
+  const t = (' '+(c.title||'')+' . '+(c.why||'')+' ').replace(/&#39;|&rsquo;|\u2019/g, "'").replace(/&amp;/g, '&').toLowerCase();
+  // Explicit date: "30 November", "November 30", "6th June 2027"
+  let m = t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?\b/);
+  let day = 0, mon = null, yr = 0;
+  if (m){ day = +m[1]; mon = RX_MON[m[2]]; yr = +(m[3]||0); }
+  else if ((m = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?/))){ day = +m[2]; mon = RX_MON[m[1]]; yr = +(m[3]||0); }
+  const base = rxDate(c.date) || (c.added ? new Date(new Date(c.added).getFullYear(), new Date(c.added).getMonth(), new Date(c.added).getDate()) : null);
+  if (day && day <= 31 && mon != null){
+    if (yr) return rxYmd(new Date(yr, mon, day));
+    if (!base) return '';
+    let d = new Date(base.getFullYear(), mon, day);
+    if ((base - d) / 864e5 > 60) d = new Date(base.getFullYear()+1, mon, day); // e.g. a December email about "January 13"
+    return rxYmd(d);
+  }
+  if (!base) return '';
+  const plus = n => rxYmd(new Date(base.getFullYear(), base.getMonth(), base.getDate()+n));
+  if (/\b(today|tonight|live now|happening now|starts now|ends today|last day|final day)\b/.test(t)) return plus(0);
+  if (/\b(tomorrow|tmrw)\b/.test(t)) return plus(1);
+  if ((m = t.match(/\b(\d{1,2}|one|two|three)\s+(day|days|week|weeks)\s+(to go|away|left)\b/))){
+    const n = {one:1,two:2,three:3}[m[1]] || +m[1]; return plus(n * (/week/.test(m[2]) ? 7 : 1));
+  }
+  if ((m = t.match(/\b(?:this|next|on)\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/)) || (m = t.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)'s\b/))){
+    let n = (RX_DOW.indexOf(m[1]) - base.getDay() + 7) % 7; if (/\bnext\s/.test(m[0]) && n === 0) n = 7; return plus(n);
+  }
+  return '';
+}
+// Returns how many cards it dismissed. `td` is today's date as YYYY-MM-DD.
+function expireRadar(d, td){
+  let n = 0;
+  (((d||{}).radar||{}).cards||[]).forEach(c => {
+    if (!c || c.status !== 'new' || c.autoDismissed) return;
+    const end = radarEndDay(c);
+    if (end && end < td){ c.status = 'dismissed'; c.autoDismissed = td; c.passedOn = end; n++; }
+  });
+  return n;
+}
+
 
 /* ============ state ============ */
 let S = null;
@@ -429,6 +477,7 @@ const TABS = [
 ];
 function go(tab){ CUR = tab; try { sessionStorage.setItem('hub-tab', tab); } catch(_){} render(); window.scrollTo(0,0); }
 function render(){
+  if (S && PREV_ITEMS && expireRadar(S, today())) setTimeout(save, 0);
   $('#tabs').innerHTML = TABS.map(t => '<button data-tab="'+t[0]+'" class="'+(CUR===t[0]?'on':'')+'">'+t[2]+t[1]+'</button>').join('');
   const v = {today:viewToday, tasks:viewTasks, work:viewWork, radar:viewRadar, more:viewMore}[CUR] || viewToday;
   const [title, sub, html] = v();
@@ -549,7 +598,7 @@ function viewRadar(){
     h += '<div class="rc"><div class="tt">'+esc(c.title)+'</div>';
     if (c.why) h += '<div class="why">'+esc(c.why)+'</div>';
     if (c.action) h += '<div class="act">→ '+esc(c.action)+'</div>';
-    h += '<div class="m"><span>'+f[2]+' '+esc(f[1])+'</span>'+(c.when?'<span>📅 '+esc(dayLabel(c.when))+(c.time?' '+esc(fmtTime(c.time)):'')+'</span>':'')+(c.source?'<span>'+esc(c.source)+'</span>':'')+'<span class="pill">'+esc(st[1])+'</span></div>';
+    h += '<div class="m"><span>'+f[2]+' '+esc(f[1])+'</span>'+(c.when?'<span>📅 '+esc(dayLabel(c.when))+(c.time?' '+esc(fmtTime(c.time)):'')+'</span>':'')+(c.source?'<span>'+esc(c.source)+'</span>':'')+'<span class="pill">'+esc(st[1])+'</span>'+(c.autoDismissed && c.status==='dismissed'?'<span>Auto-dismissed: date passed</span>':'')+'</div>';
     h += '<div class="btns">';
     if (c.url && isWeb(c.url)) h += '<button class="btn" data-url="'+esc(webUrl(c.url))+'">Open</button>';
     if (c.status !== 'saved') h += '<button class="btn pri" data-rc="'+esc(c.id)+'|saved">Save</button>';
