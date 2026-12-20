@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personal Hub</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Hub">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111413" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f3f2ee; --panel:#ffffff; --panel2:#f8f7f3; --ink:#1a201e; --muted:#5f6764; --faint:#979d9a;
+  --line:#e7e4dd; --line2:#d7d3ca; --accent:#2d6a5f; --accent-ink:#ffffff; --accent-soft:#e3efeb;
+  --danger:#b4443a; --danger-soft:#f8e6e3; --warn:#a96a12; --warn-soft:#f8eddb; --ok:#2f7d4f; --ok-soft:#e2f1e7;
+  --info:#3b6ea8; --info-soft:#e3ecf7; --grey-soft:#eeede9;
+  --radius:16px; color-scheme:light;
+  --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#111413; --panel:#191d1c; --panel2:#1f2423; --ink:#e8ecea; --muted:#a3aba8; --faint:#6f7774;
+  --line:#282e2c; --line2:#363e3b; --accent:#5fb3a1; --accent-ink:#0d1b18; --accent-soft:#1c3330;
+  --danger:#e07a70; --danger-soft:#3a2321; --warn:#e0a54e; --warn-soft:#3a2e1b; --ok:#6cc08b; --ok-soft:#1d3426;
+  --info:#7fa9dc; --info-soft:#1e2b3b; --grey-soft:#262b2a; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#111413; --panel:#191d1c; --panel2:#1f2423; --ink:#e8ecea; --muted:#a3aba8; --faint:#6f7774;
+  --line:#282e2c; --line2:#363e3b; --accent:#5fb3a1; --accent-ink:#0d1b18; --accent-soft:#1c3330;
+  --danger:#e07a70; --danger-soft:#3a2321; --warn:#e0a54e; --warn-soft:#3a2e1b; --ok:#6cc08b; --ok-soft:#1d3426;
+  --info:#7fa9dc; --info-soft:#1e2b3b; --grey-soft:#262b2a; color-scheme:dark; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);padding:calc(var(--st) + 10px) 18px 10px}
+.top .row{display:flex;align-items:center;gap:10px}
+.top h1{font-size:30px;line-height:1.1;margin:0;letter-spacing:-.02em;flex:1}
+.top .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.syncdot{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+.syncdot i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.syncdot.ok i{background:var(--ok)} .syncdot.err i{background:var(--warn)} .syncdot.busy i{background:var(--info);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+main{padding:4px 16px calc(var(--sb) + 96px)}
+.qa{display:flex;gap:8px;margin:6px 0 14px}
+.qa input{flex:1;min-width:0;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 14px;outline:none;font-size:16px}
+.qa input:focus{border-color:var(--accent)}
+.qa button{height:46px;padding:0 16px;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+.hint{color:var(--faint);font-size:12.5px;margin:-8px 2px 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+.card > .h{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 4px}
+.card > .h h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0;font-weight:650}
+.card > .h .n{font-size:13px;color:var(--faint)}
+.card .empty{padding:6px 16px 14px;color:var(--muted);font-size:15px}
+.glabel{font-size:12.5px;font-weight:650;color:var(--muted);padding:10px 16px 2px;text-transform:uppercase;letter-spacing:.05em}
+.glabel.over{color:var(--danger)}
+.item{display:flex;align-items:flex-start;gap:12px;padding:11px 16px;border-top:1px solid var(--line);min-height:48px}
+.card > .h + .item, .glabel + .item{border-top:0}
+.item .body{flex:1;min-width:0}
+.item .t{font-size:16px;word-wrap:break-word}
+.item .m{font-size:13px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.item.done .t{color:var(--faint);text-decoration:line-through}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);flex:none;display:grid;place-items:center;margin-top:-1px;color:transparent;transition:all .15s}
+.chk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chk.sq{border-radius:8px}
+.time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13.5px;min-width:58px;padding-top:2px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--grey-soft);color:var(--muted);white-space:nowrap}
+.pill.ontrack{background:var(--ok-soft);color:var(--ok)} .pill.atrisk{background:var(--warn-soft);color:var(--warn)}
+.pill.blocked{background:var(--danger-soft);color:var(--danger)} .pill.done{background:var(--info-soft);color:var(--info)}
+.pill.due{background:var(--danger-soft);color:var(--danger)} .pill.soon{background:var(--warn-soft);color:var(--warn)}
+.star{color:var(--warn)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:14.5px;font-weight:550;white-space:nowrap;color:var(--ink);text-decoration:none}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ws{padding:14px 16px 6px}
+.ws .tt{display:flex;align-items:flex-start;gap:10px}
+.ws .tt b{flex:1;font-size:17px;line-height:1.3}
+.ws .notes{color:var(--muted);font-size:14.5px;margin:6px 0 4px;white-space:pre-wrap}
+.ws .grp{font-size:12px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em}
+.ws .steps .item{padding:9px 0;border-top:1px solid var(--line)}
+.ws .add{display:flex;gap:8px;padding:8px 0 10px}
+.ws .add input{flex:1;min-width:0;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;outline:none}
+.ws .files{font-size:13px;color:var(--faint);padding:4px 0 10px}
+.rc{padding:14px 16px;border-top:1px solid var(--line)}
+.rc:first-of-type{border-top:0}
+.rc .tt{font-size:16.5px;font-weight:600;line-height:1.3}
+.rc .why{color:var(--muted);font-size:14.5px;margin-top:4px}
+.rc .act{font-size:14.5px;margin-top:4px}
+.rc .m{font-size:13px;color:var(--faint);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rc .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);font-weight:600;font-size:14.5px;color:var(--ink);text-decoration:none}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger)}
+.btn.block{display:flex;width:100%;height:48px;font-size:16px}
+.link{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:50px}
+.link .ic{width:32px;height:32px;border-radius:9px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none;font-size:15px}
+.link.pc{color:var(--muted)} .link.pc .ic{background:var(--grey-soft);color:var(--faint)}
+.link .sm{font-size:12.5px;color:var(--faint)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(var(--sb) + 6px)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:var(--faint);padding:4px 0}
+.tabs button.on{color:var(--accent)}
+.tabs svg{width:25px;height:25px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet-bg.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--panel);border-radius:20px 20px 0 0;max-height:88vh;overflow-y:auto;padding:8px 18px calc(var(--sb) + 18px);transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.sheet.show{transform:none}
+.sheet .grab{width:38px;height:5px;border-radius:9px;background:var(--line2);margin:2px auto 10px}
+.sheet h3{margin:0 0 12px;font-size:20px}
+.f{margin-bottom:12px}
+.f label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.f input,.f select,.f textarea{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);padding:0 12px;outline:none;font-size:16px;-webkit-appearance:none;appearance:none}
+.f textarea{height:90px;padding:10px 12px;resize:vertical}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:6px 0 14px;font-size:16px}
+.sw input{width:22px;height:22px;accent-color:var(--accent)}
+.row-btns{display:flex;gap:10px;margin-top:6px}
+.row-btns .btn{flex:1;height:48px;font-size:16px}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(var(--sb) + 84px);z-index:50;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;font-size:15px;display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(10px);transition:all .2s;pointer-events:none}
+.toast.show{opacity:1;transform:none;pointer-events:auto}
+.toast span{flex:1}
+.toast button{color:var(--accent-soft);font-weight:700}
+.note{font-size:14.5px;color:var(--muted);padding:4px 16px 14px}
+.note b{color:var(--ink)}
+ol.steps-help{margin:4px 0 14px;padding-left:22px;color:var(--ink);font-size:15px}
+ol.steps-help li{margin-bottom:6px}
+.err{color:var(--danger)}
+.seg{display:flex;background:var(--grey-soft);border-radius:11px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;height:34px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+</style>
+</head>
+<body>
+<header class="top"><div class="row"><h1 id="title">Today</h1><button class="syncdot" id="syncdot"><i></i><span id="synctext">On this phone</span></button></div><div class="sub" id="subtitle"></div></header>
+<main id="main"></main>
+<nav class="tabs" id="tabs"></nav>
+<div class="sheet-bg" id="sheetbg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"><span id="toastmsg"></span><button id="toastbtn"></button></div>
+<script>
+"use strict";
+const HUB_DEVICE = 'iPhone';
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const STATUSES = [['ontrack','On track'],['atrisk','At risk'],['blocked','Blocked'],['paused','Paused'],['done','Done']];
+const REPEATS = [['','Does not repeat'],['daily','Every day'],['weekdays','Every weekday'],['weekly','Every week'],['monthly','Every month']];
+const FEEDS = [['ucl','UCL','\u{1F393}'],['opps','Opportunities','\u{1F680}'],['reading','Reading','\u{1F4F0}'],['ede','EDE','\u{1F4DA}'],['projects','Projects','\u{1F6E0}\uFE0F']];
+const RSTAT = [['new','New'],['progress','In progress'],['saved','Saved'],['research','Research further'],['dismissed','Dismissed']];
+const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
+
+/* ---- dates ---- */
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fromYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = fromYmd(s); d.setDate(d.getDate()+n); return ymd(d); };
+const today = () => ymd(new Date());
+const diffDays = (a, b) => Math.round((fromYmd(a) - fromYmd(b)) / 864e5);
+function dayLabel(s){
+  const n = diffDays(s, today());
+  if (n === 0) return 'Today'; if (n === 1) return 'Tomorrow'; if (n === -1) return 'Yesterday';
+  const d = fromYmd(s);
+  if (n > 1 && n < 7) return DAYS[d.getDay()];
+  const base = d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3);
+  return d.getFullYear() === new Date().getFullYear() ? base : base+' '+d.getFullYear();
+}
+function longDay(s){ const d = fromYmd(s); return DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()]; }
+function fmtTime(t){ if(!t) return ''; const [h,m] = t.split(':').map(Number); const ap = h>=12?'pm':'am'; const hh = ((h+11)%12)+1; return hh+(m?':'+pad(m):'')+ap; }
+function timeOf(ms){ const d = new Date(ms); return fmtTime(pad(d.getHours())+':'+pad(d.getMinutes())); }
+function relTime(ms){ const m = Math.round((Date.now()-ms)/60000); if (m<1) return 'just now'; if (m<60) return m+' min ago'; const h = Math.round(m/60); if (h<24) return h+'h ago'; return dayLabel(ymd(new Date(ms))); }
+function rollRepeats(){
+  const td = today(); let n = 0;
+  S.tasks.forEach(t => { if (t.done || !t.repeat || !t.due || t.due >= td) return;
+    let d = t.due, guard = 0;
+    while (d < td && guard++ < 1000){
+      if (t.repeat === 'weekly') d = addDays(d,7);
+      else if (t.repeat === 'monthly'){ const x = fromYmd(d), day = fromYmd(t.due).getDate(); x.setDate(1); x.setMonth(x.getMonth()+1); x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth()+1, 0).getDate())); d = ymd(x); }
+      else { d = addDays(d,1); if (t.repeat === 'weekdays') while ([0,6].includes(fromYmd(d).getDay())) d = addDays(d,1); }
+    }
+    t.due = d; n++; });
+  return n;
+}
+function nextRepeat(repeat, due){
+  const step = d => {
+    if (repeat === 'daily') return addDays(d,1);
+    if (repeat === 'weekly') return addDays(d,7);
+    if (repeat === 'monthly'){ const x = fromYmd(d); const day = x.getDate(); x.setDate(1); x.setMonth(x.getMonth()+1); const last = new Date(x.getFullYear(), x.getMonth()+1, 0).getDate(); x.setDate(Math.min(day,last)); return ymd(x); }
+    if (repeat === 'weekdays'){ let n = addDays(d,1); while ([0,6].includes(fromYmd(n).getDay())) n = addDays(n,1); return n; }
+    return addDays(d,1);
+  };
+  let d = due || today(); const t = today();
+  do { d = step(d); } while (d <= t);
+  return d;
+}
+
+/* ---- quick-add parser (same rules as the PC app) ---- */
+const DAYMAP = {sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,weds:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
+const MONMAP = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
+function nextWeekday(dow, includeToday){ let d = today(); for (let i=0;i<8;i++){ const x = addDays(d, i); if (fromYmd(x).getDay()===dow && (i>0 || includeToday)) return x; } return d; }
+function parseQuick(input){
+  let s = ' '+input+' ';
+  const out = {due:null, time:null, repeat:'', ws:null, important:false};
+  const take = (re, fn) => { const m = s.match(re); if (m){ const r = fn(m); if (r !== false){ s = s.replace(m[0], ' '); return true; } } return false; };
+  take(/\s(?:every\s+day|daily)\s/i, () => { out.repeat='daily'; });
+  take(/\s(?:every\s+weekday|weekdays)\s/i, () => { out.repeat='weekdays'; });
+  take(/\s(?:every\s+month|monthly)\s/i, () => { out.repeat='monthly'; });
+  take(/\severy\s+(sun|mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat)[a-z]*\s/i, m => { out.repeat='weekly'; out.due = nextWeekday(DAYMAP[m[1].toLowerCase()], true); });
+  take(/\s(?:every\s+week|weekly)\s/i, () => { out.repeat='weekly'; });
+  if (!out.due) take(/\s(?:today|tonight|tod)\s/i, () => { out.due = today(); });
+  if (!out.due) take(/\s(?:tomorrow|tmrw|tmr)\s/i, () => { out.due = addDays(today(),1); });
+  if (!out.due) take(/\snext\s+week\s/i, () => { out.due = nextWeekday(1,false); });
+  if (!out.due) take(/\sin\s+(\d{1,3})\s+(day|days|week|weeks)\s/i, m => { const n = +m[1] * (/week/i.test(m[2])?7:1); out.due = addDays(today(), n); });
+  if (!out.due) take(/\s(?:(?:on|by|due|next)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s/i, m => { out.due = nextWeekday(DAYMAP[m[1].toLowerCase()], false); });
+  if (!out.due) take(/\s(?:on|by|due|next)\s+(mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat|sun)\s/i, m => { out.due = nextWeekday(DAYMAP[m[1].toLowerCase()], false); });
+  const mkDate = (d, mo, y) => {
+    if (mo<0||mo>11||d<1||d>31) return false;
+    let yr = y ? (y<100? 2000+y : y) : new Date().getFullYear();
+    let dt = new Date(yr, mo, d);
+    if (dt.getMonth() !== mo) return false;
+    if (!y && ymd(dt) < addDays(today(), -60)) dt = new Date(yr+1, mo, d);
+    out.due = ymd(dt);
+  };
+  if (!out.due) take(/\s(?:on\s+|by\s+|due\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?\s/i, m => mkDate(+m[1], MONMAP[m[2].toLowerCase()], m[3]?+m[3]:0));
+  if (!out.due) take(/\s(?:on\s+|by\s+|due\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\s/i, m => mkDate(+m[2], MONMAP[m[1].toLowerCase()], m[3]?+m[3]:0));
+  if (!out.due) take(/\s(?:on\s+|by\s+|due\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s/, m => mkDate(+m[1], +m[2]-1, m[3]?+m[3]:0));
+  take(/\s(?:at\s+|@)?(\d{1,2})(?::(\d{2}))?\s?(am|pm)\s/i, m => { let h = +m[1]%12; if (m[3].toLowerCase()==='pm') h += 12; if (+m[1]>12) return false; out.time = pad(h)+':'+(m[2]||'00'); });
+  if (!out.time) take(/\s(?:at\s+|@)?([01]?\d|2[0-3]):([0-5]\d)\s/, m => { out.time = pad(+m[1])+':'+m[2]; });
+  if (!out.time) take(/\s(?:at|@)\s*(\d{1,2})\s/i, m => { const h=+m[1]; if (h>23) return false; out.time = pad(h<8?h+12:h)+':00'; });
+  if (out.time && !out.due) out.due = today();
+  if (out.repeat && !out.due) out.due = today();
+  take(/\s#([\w\-]+)\s/, m => { const w = findWs(m[1]); if (!w) return false; out.ws = w.id; });
+  take(/\s!+\s|\s!important\s/i, () => { out.important = true; });
+  out.text = s.replace(/\s+/g,' ').trim();
+  if (!out.text) out.text = input.trim();
+  return out;
+}
+const norm = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function findWs(tag){ const t = norm(tag); if (!t) return null; return S.workstreams.find(w => norm(w.title) === t) || S.workstreams.find(w => norm(w.title).startsWith(t)) || S.workstreams.find(w => norm(w.title).includes(t)) || null; }
+const wsById = id => S.workstreams.find(w => w.id === id);
+
+/* ============ sync core (shared by the PC app and the iPhone app) ============ */
+// Two copies merge item by item. Each item carries _m (when it last changed). The newer change wins;
+// deleted items are remembered in `deleted` so they don't come back.
+const COLL = [['tasks'],['workstreams'],['links'],['events'],['radar','cards'],['radar','rules']];
+const getColl = (d, p) => p.length === 1 ? (d[p[0]]||[]) : ((d[p[0]]||{})[p[1]]||[]);
+function setColl(d, p, v){ if (p.length === 1) d[p[0]] = v; else { d[p[0]] = d[p[0]] || {}; d[p[0]][p[1]] = v; } }
+function allIds(d){ const s = new Set(); COLL.forEach(p => getColl(d, p).forEach(x => x && x.id && s.add(x.id))); return s; }
+const itemKey = x => { const c = Object.assign({}, x); delete c._m; return JSON.stringify(c); };
+let PREV_IDS = null, PREV_ITEMS = null;
+// Call on every save: records deletions and stamps changed items.
+function trackChanges(d){
+  const now = Date.now(); d.deleted = d.deleted || {};
+  const cur = allIds(d), items = new Map();
+  COLL.forEach(p => getColl(d, p).forEach(x => { if (!x || !x.id) return; const k = itemKey(x); items.set(x.id, k);
+    if (PREV_ITEMS && PREV_ITEMS.get(x.id) !== k) x._m = now; }));
+  if (PREV_IDS) PREV_IDS.forEach(id => { if (!cur.has(id)) d.deleted[id] = now; });
+  cur.forEach(id => { if (d.deleted[id]) delete d.deleted[id]; });
+  Object.keys(d.deleted).forEach(id => { if (now - d.deleted[id] > 120*864e5) delete d.deleted[id]; });
+  PREV_IDS = cur; PREV_ITEMS = items;
+}
+// Remember the current state without stamping anything (after loading or merging).
+function rememberState(d){ PREV_IDS = allIds(d); PREV_ITEMS = new Map(); COLL.forEach(p => getColl(d, p).forEach(x => x && x.id && PREV_ITEMS.set(x.id, itemKey(x)))); }
+const canon = d => { const c = Object.assign({}, d); delete c.savedAt; return JSON.stringify(c); };
+function mergeData(a, b){
+  if (!a) return b; if (!b) return a;
+  const newer = (b.savedAt||0) > (a.savedAt||0) ? b : a, older = newer === a ? b : a;
+  const m = JSON.parse(JSON.stringify(newer));
+  const del = Object.assign({}, older.deleted||{});
+  Object.entries(newer.deleted||{}).forEach(([k,v]) => { del[k] = Math.max(del[k]||0, v); });
+  COLL.forEach(p => {
+    const nl = getColl(newer, p), ol = getColl(older, p);
+    const om = new Map(ol.filter(x => x && x.id).map(x => [x.id, x]));
+    const have = new Set();
+    let out = nl.filter(x => x).map(x => { have.add(x.id); const o = om.get(x.id); return o && (o._m||0) > (x._m||0) ? o : x; });
+    out = out.concat(ol.filter(x => x && !have.has(x.id)));
+    // A deleted item stays deleted, unless it was changed after it was deleted.
+    out = out.filter(x => !del[x.id] || (x._m||0) > del[x.id]);
+    out.forEach(x => { if (del[x.id]) delete del[x.id]; });
+    setColl(m, p, JSON.parse(JSON.stringify(out)));
+  });
+  m.deleted = del;
+  if (newer.radar || older.radar){
+    const seen = new Set(), fb = [];
+    getColl(newer, ['radar','feedback']).concat(getColl(older, ['radar','feedback'])).forEach(f => { const k = f.at+'|'+f.card+'|'+f.act; if (!seen.has(k)){ seen.add(k); fb.push(f); } });
+    fb.sort((x,y) => x.at - y.at);
+    setColl(m, ['radar','feedback'], JSON.parse(JSON.stringify(fb.slice(-1000))));
+  }
+  // Calendar and coursework come from online refreshes: keep whichever copy refreshed last.
+  ['calendar','coursework'].forEach(k => { const x = a[k], y = b[k]; if (x || y){ const pick = !x ? y : !y ? x : ((y.syncedAt||0) > (x.syncedAt||0) ? y : x); m[k] = JSON.parse(JSON.stringify(pick)); } });
+  m.savedAt = Math.max(a.savedAt||0, b.savedAt||0);
+  return m;
+}
+
+/* ---- GitHub sync: one private file both apps read and write when online ---- */
+const GH = {
+  get token(){ try { return localStorage.getItem('hub-gh-token') || ''; } catch(_){ return ''; } },
+  get repo(){ try { return localStorage.getItem('hub-gh-repo') || 'hughw2003-afk/personal-hub-sync'; } catch(_){ return 'hughw2003-afk/personal-hub-sync'; } },
+  path: 'hub-data.json', busy: false, last: 0, error: ''
+};
+const b64e = s => { const u = new TextEncoder().encode(s); let b = ''; for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')), c => c.charCodeAt(0)));
+async function ghCall(method, body){
+  const r = await fetch('https://api.github.com/repos/'+GH.repo+'/contents/'+GH.path+(method === 'GET' ? '?t='+Date.now() : ''), {
+    method, cache: 'no-store',
+    headers: Object.assign({'Authorization':'Bearer '+GH.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'}, body ? {'Content-Type':'application/json'} : {}),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return r;
+}
+function ghErr(r){
+  if (r.status === 401) return 'The GitHub key isn’t valid any more. Paste a new one in Sync.';
+  if (r.status === 403) return 'GitHub refused the key. Check it can read and write the sync repo.';
+  if (r.status === 404) return 'Can’t find the sync repo '+GH.repo+'. Check the name in Sync.';
+  return 'GitHub said '+r.status;
+}
+// Pull the shared copy, merge it in, push back if ours has anything new. Returns 'merged', 'same', 'off' or throws.
+// local(): returns our data. adopt(merged): takes the merged data in (and saves it).
+async function ghSync(local, adopt){
+  if (!GH.token || GH.busy) return 'off';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Offline: will sync when you’re back online');
+  GH.busy = true;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++){
+      const r = await ghCall('GET');
+      let remote = null, sha = undefined;
+      if (r.ok){ const j = await r.json(); sha = j.sha; remote = JSON.parse(b64d(j.content)); }
+      else if (r.status !== 404) throw new Error(ghErr(r));
+      const mine = local();
+      const merged = remote ? mergeData(mine, remote) : mine;
+      if (remote && canon(merged) !== canon(mine)) adopt(merged);
+      const now = local();
+      if (remote && canon(now) === canon(remote)){ GH.last = Date.now(); GH.error = ''; return 'same'; }
+      const w = await ghCall('PUT', {message: 'Sync from '+(typeof HUB_DEVICE !== 'undefined' ? HUB_DEVICE : 'app'), content: b64e(JSON.stringify(now)), sha});
+      if (w.ok){ GH.last = Date.now(); GH.error = ''; return 'merged'; }
+      if (w.status === 409 || w.status === 422) continue; // someone else wrote first: fetch again and re-merge
+      throw new Error(ghErr(w));
+    }
+    throw new Error('GitHub kept changing while syncing. Will try again shortly.');
+  } catch(e){ GH.error = String(e.message || e); throw e; }
+  finally { GH.busy = false; }
+}
+
+
+/* ============ state ============ */
+let S = null;
+function migrate(d){
+  d = d || {version:1, settings:{name:'Hugh', calendars:[], theme:''}};
+  d.settings = Object.assign({name:'Hugh', calendars:[], theme:''}, d.settings||{});
+  d.links = d.links||[]; d.workstreams = d.workstreams||[]; d.tasks = d.tasks||[];
+  d.calendar = d.calendar || {events:[], syncedAt:null, error:null};
+  d.events = d.events || []; d.deleted = d.deleted || {};
+  d.workstreams.forEach(w => { w.steps = w.steps||[]; w.files = w.files||[]; w.status = w.status||'ontrack'; });
+  d.radar = d.radar || {}; d.radar.cards = d.radar.cards || []; d.radar.feedback = d.radar.feedback || []; d.radar.rules = d.radar.rules || [];
+  d.radar.cards.forEach(c => { c.comments = c.comments || []; c.status = c.status || 'new'; c.feed = c.feed || 'reading'; });
+  return d;
+}
+function load(){
+  let d = null; try { d = JSON.parse(localStorage.getItem('hub-data')); } catch(_){}
+  S = migrate(d); rememberState(S);
+}
+function persist(){ try { localStorage.setItem('hub-data', JSON.stringify(S)); } catch(e){ toast('Phone storage is full: couldn’t save'); } }
+let syncTimer = null;
+function save(){
+  S.savedAt = Date.now(); trackChanges(S); persist();
+  clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 1500);
+}
+// Take in another copy (from GitHub or a file).
+function adopt(m){ S = migrate(JSON.parse(JSON.stringify(m))); rememberState(S); persist(); render(); }
+
+/* ============ sync status ============ */
+function syncState(){
+  const el = $('#syncdot'), t = $('#synctext');
+  el.className = 'syncdot';
+  if (!GH.token){ t.textContent = 'Set up sync'; return; }
+  if (GH.busy){ el.classList.add('busy'); t.textContent = 'Syncing…'; return; }
+  if (GH.error){ el.classList.add('err'); t.textContent = navigator.onLine === false ? 'Offline' : 'Sync problem'; return; }
+  if (GH.last){ el.classList.add('ok'); t.textContent = 'Synced '+relTime(GH.last); return; }
+  t.textContent = 'Not synced yet';
+}
+async function syncNow(manual){
+  if (!GH.token){ if (manual) openSync(); return; }
+  syncState();
+  try {
+    const p = ghSync(() => S, adopt); syncState();
+    const r = await p;
+    try { localStorage.setItem('hub-gh-last', String(GH.last)); } catch(_){}
+    if (manual) toast(r === 'merged' ? 'Synced with your PC' : 'Already up to date');
+  } catch(e){ if (manual) toast(String(e.message||e)); }
+  syncState();
+  if (CUR === 'more') render();
+}
+try { GH.last = +localStorage.getItem('hub-gh-last') || 0; } catch(_){}
+
+/* ============ ui helpers ============ */
+let toastTimer = null;
+function toast(msg, btn, fn){
+  $('#toastmsg').textContent = msg; const b = $('#toastbtn');
+  b.textContent = btn || ''; b.style.display = btn ? '' : 'none'; b.onclick = () => { $('#toast').classList.remove('show'); fn && fn(); };
+  $('#toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('show'), btn ? 5000 : 2600);
+}
+function sheet(html, onReady){
+  const s = $('#sheet'); s.innerHTML = '<div class="grab"></div>'+html; s.scrollTop = 0;
+  $('#sheetbg').classList.add('show'); s.classList.add('show');
+  onReady && onReady(s);
+}
+function closeSheet(){ $('#sheet').classList.remove('show'); $('#sheetbg').classList.remove('show'); }
+$('#sheetbg').addEventListener('click', closeSheet);
+function openUrl(u){ if (!/^(https?:|mailto:|tel:)/i.test(u)) return; window.open(u, '_blank', 'noopener'); }
+const isWeb = t => /^(https?:\/\/|www\.)/i.test(String(t||'').trim());
+const webUrl = t => { t = String(t||'').trim(); return /^www\./i.test(t) ? 'https://'+t : t; };
+
+/* ============ views ============ */
+let CUR = 'today';
+try { CUR = sessionStorage.getItem('hub-tab') || 'today'; } catch(_){}
+const TABS = [
+  ['today','Today','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15.5" r="1.6" fill="currentColor"/></svg>'],
+  ['tasks','Tasks','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L6.8 5M3.5 12l1.2 1.2 2.1-2.2M3.5 18l1.2 1.2 2.1-2.2"/></svg>'],
+  ['work','Work','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="10" rx="2"/></svg>'],
+  ['radar','Radar','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><path d="M12 12l6-6"/></svg>'],
+  ['more','More','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13.5a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>']
+];
+function go(tab){ CUR = tab; try { sessionStorage.setItem('hub-tab', tab); } catch(_){} render(); window.scrollTo(0,0); }
+function render(){
+  $('#tabs').innerHTML = TABS.map(t => '<button data-tab="'+t[0]+'" class="'+(CUR===t[0]?'on':'')+'">'+t[2]+t[1]+'</button>').join('');
+  const v = {today:viewToday, tasks:viewTasks, work:viewWork, radar:viewRadar, more:viewMore}[CUR] || viewToday;
+  const [title, sub, html] = v();
+  $('#title').textContent = title; $('#subtitle').textContent = sub || '';
+  $('#main').innerHTML = html;
+  syncState();
+}
+function taskRow(t, opts={}){
+  const w = t.ws && wsById(t.ws);
+  const meta = [];
+  if (opts.showDay && t.due) meta.push(esc(dayLabel(t.due)));
+  if (t.time) meta.push(esc(fmtTime(t.time)));
+  if (t.repeat) meta.push('↻ '+esc((REPEATS.find(r => r[0]===t.repeat)||['',''])[1].replace('Every ','')));
+  if (w) meta.push(esc(w.title));
+  return '<div class="item'+(t.done?' done':'')+'"><button class="chk'+(t.done?' on':'')+'" data-tick="'+esc(t.id)+'" aria-label="Done">'+TICK+'</button>'+
+    '<div class="body" data-task="'+esc(t.id)+'"><div class="t">'+(t.important?'<span class="star">★ </span>':'')+esc(t.text)+'</div>'+(meta.length?'<div class="m">'+meta.map(x=>'<span>'+x+'</span>').join('')+'</div>':'')+'</div></div>';
+}
+function eventsFor(day){
+  const cal = (S.calendar.events||[]).filter(e => e.day === day).map(e => ({title:e.title, allDay:e.allDay, start:e.start, where:e.location, link:e.link, src:e.src}));
+  const own = (S.events||[]).filter(e => e.day === day).map(e => { const s = fromYmd(day); if (e.time){ const [h,m] = e.time.split(':').map(Number); s.setHours(h,m); } return {title:e.title, allDay:!e.time, start:s.getTime(), where:e.where, link:e.url, src:'Hub', end:e.end}; });
+  return cal.concat(own).sort((a,b) => (a.allDay?0:1)-(b.allDay?0:1) || a.start-b.start);
+}
+function evRow(e){
+  return '<div class="item"><span class="time">'+(e.allDay?'All day':esc(timeOf(e.start)))+'</span><div class="body"'+(e.link && isWeb(e.link)?' data-url="'+esc(e.link)+'"':'')+'><div class="t">'+esc(e.title)+'</div>'+((e.where||e.src)?'<div class="m">'+(e.where?'<span>'+esc(e.where)+'</span>':'')+(e.src?'<span>'+esc(e.src)+'</span>':'')+'</div>':'')+'</div></div>';
+}
+function cwDue(x){ if (!x.due) return null; const d = new Date(x.due); const day = x.dueTime ? ymd(d) : x.due.slice(0,10); return {day, n: diffDays(day, today()), label: dayLabel(day)+(x.dueTime ? ' '+timeOf(d.getTime()) : '')}; }
+function greeting(){ const h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening')+', '+(S.settings.name||'Hugh'); }
+function quickBox(){ return '<form class="qa" id="qa"><input id="qain" placeholder="Add a task… e.g. Email supervisor tomorrow 10am" autocomplete="off" enterkeyhint="done"><button>Add</button></form>'; }
+function viewToday(){
+  const td = today(), open = S.tasks.filter(t => !t.done);
+  const over = open.filter(t => t.due && t.due < td).sort((a,b) => a.due.localeCompare(b.due));
+  const now = open.filter(t => t.due === td).sort((a,b) => (a.time||'99').localeCompare(b.time||'99'));
+  const doneToday = S.tasks.filter(t => t.done && t.doneDate === td);
+  let h = quickBox();
+  h += '<div class="card"><div class="h"><h2>Today</h2><span class="n">'+(doneToday.length ? doneToday.length+' done' : '')+'</span></div>';
+  if (over.length) h += '<div class="glabel over">Overdue</div>' + over.map(t => taskRow(t, {showDay:true})).join('');
+  if (now.length) h += (over.length ? '<div class="glabel">Today</div>' : '') + now.map(t => taskRow(t)).join('');
+  if (!over.length && !now.length) h += '<div class="empty">'+(doneToday.length ? 'All done for today. 🎉' : 'Nothing due today.')+'</div>';
+  h += '</div>';
+  // calendar
+  let cal = ''; for (let i = 0; i < 3; i++){ const d = addDays(td, i), evs = eventsFor(d); if (evs.length) cal += '<div class="glabel">'+esc(i<2?dayLabel(d):longDay(d))+'</div>'+evs.map(evRow).join(''); }
+  if (cal) h += '<div class="card"><div class="h"><h2>Calendar</h2></div>'+cal+'</div>';
+  // coursework
+  const cw = ((S.coursework||{}).items||[]).filter(x => !['Submitted','Feedback received'].includes(x.progress)).map(x => [x, cwDue(x)]).filter(([x,d]) => d && d.n >= -3 && d.n <= 21).sort((a,b) => a[1].day.localeCompare(b[1].day));
+  if (cw.length) h += '<div class="card"><div class="h"><h2>Coursework due</h2></div>'+cw.map(([x,d]) => '<div class="item"><div class="body"'+(x.brief||x.url?' data-url="'+esc(x.brief||x.url)+'"':'')+'><div class="t">'+esc(x.title)+'</div><div class="m"><span class="pill '+(d.n<=2?'due':d.n<=7?'soon':'')+'">'+esc(d.label)+'</span><span>'+esc((x.module||'').split(' ')[0])+'</span></div></div></div>').join('')+'</div>';
+  // next 7 days
+  const soon = open.filter(t => t.due && t.due > td && t.due <= addDays(td,7)).sort((a,b) => (a.due+(a.time||'')).localeCompare(b.due+(b.time||'')));
+  if (soon.length) h += '<div class="card"><div class="h"><h2>Next 7 days</h2></div>'+soon.map(t => taskRow(t, {showDay:true})).join('')+'</div>';
+  // next steps
+  const steps = S.workstreams.filter(w => w.status !== 'done' && w.status !== 'paused').map(w => [w, w.steps.find(s => !s.done)]).filter(x => x[1]);
+  if (steps.length) h += '<div class="card"><div class="h"><h2>Next steps</h2></div>'+steps.slice(0,8).map(([w,s]) => '<div class="item"><button class="chk sq" data-step="'+esc(w.id)+'|'+esc(s.id)+'">'+TICK+'</button><div class="body"><div class="t">'+esc(s.text)+'</div><div class="m"><span>'+esc(w.title)+'</span></div></div></div>').join('')+'</div>';
+  // pinned web links
+  const pins = S.links.filter(l => l.pinned && isWeb(l.target));
+  if (pins.length) h += '<div class="chips">'+pins.map(l => '<a class="chip" href="'+esc(webUrl(l.target))+'" target="_blank" rel="noopener">'+esc(l.name)+'</a>').join('')+'</div>';
+  return [greeting(), longDay(td), h];
+}
+let TFILTER = 'open';
+function viewTasks(){
+  const td = today();
+  let h = quickBox() + '<div class="seg">'+[['open','To do'],['done','Done']].map(f => '<button data-tf="'+f[0]+'" class="'+(TFILTER===f[0]?'on':'')+'">'+f[1]+'</button>').join('')+'</div>';
+  if (TFILTER === 'done'){
+    const done = S.tasks.filter(t => t.done).sort((a,b) => (b.doneAt||0)-(a.doneAt||0)).slice(0,60);
+    h += '<div class="card">'+(done.length ? done.map(t => taskRow(t, {showDay:true})).join('') : '<div class="empty" style="padding-top:14px">Nothing ticked off yet.</div>')+'</div>';
+    return ['Tasks', S.tasks.filter(t=>t.done).length+' done', h];
+  }
+  const open = S.tasks.filter(t => !t.done);
+  const groups = [['Overdue', t => t.due && t.due < td, 'over'], ['Today', t => t.due === td], ['Tomorrow', t => t.due === addDays(td,1)],
+    ['This week', t => t.due && t.due > addDays(td,1) && t.due <= addDays(td,7)], ['Later', t => t.due && t.due > addDays(td,7)], ['No date', t => !t.due]];
+  let any = false, body = '';
+  groups.forEach(([name, fn, cls]) => { const list = open.filter(fn).sort((a,b) => ((a.due||'')+(a.time||'99')).localeCompare((b.due||'')+(b.time||'99'))); if (!list.length) return; any = true;
+    body += '<div class="glabel '+(cls||'')+'">'+name+'</div>'+list.map(t => taskRow(t, {showDay: name !== 'Today' && name !== 'Tomorrow'})).join(''); });
+  h += '<div class="card">'+(any ? body : '<div class="empty" style="padding-top:14px">No tasks. Add one above.</div>')+'</div>';
+  h += '<button class="btn block" data-act="newtask">+ New task with details</button>';
+  return ['Tasks', open.length+' to do', h];
+}
+const ORDER = {blocked:0, atrisk:1, ontrack:2, paused:3, done:4};
+let OPENWS = null;
+function viewWork(){
+  const list = S.workstreams.slice().sort((a,b) => (ORDER[a.status]-ORDER[b.status]) || String(a.title).localeCompare(b.title));
+  let h = '';
+  list.forEach(w => {
+    const st = STATUSES.find(s => s[0]===w.status) || STATUSES[0];
+    const left = w.steps.filter(s => !s.done).length;
+    const open = OPENWS === w.id;
+    h += '<div class="card"><div class="ws"><div class="tt" data-wsopen="'+esc(w.id)+'"><b>'+esc(w.title)+'</b><button class="pill '+esc(w.status)+'" data-wsstat="'+esc(w.id)+'">'+esc(st[1])+' ▾</button></div>';
+    if (w.group) h += '<div class="grp">'+esc(w.group)+'</div>';
+    if (open){
+      if (w.notes) h += '<div class="notes">'+esc(w.notes)+'</div>';
+      h += '<div class="steps">'+w.steps.map(s => '<div class="item'+(s.done?' done':'')+'"><button class="chk sq'+(s.done?' on':'')+'" data-step="'+esc(w.id)+'|'+esc(s.id)+'">'+TICK+'</button><div class="body"><div class="t">'+esc(s.text)+'</div></div></div>').join('')+'</div>';
+      h += '<form class="add" data-addstep="'+esc(w.id)+'"><input placeholder="Add a next step" enterkeyhint="done"><button class="btn">Add</button></form>';
+      const tasks = S.tasks.filter(t => t.ws === w.id && !t.done);
+      if (tasks.length) h += '<div class="glabel" style="padding-left:0">Tasks</div>'+tasks.map(t => taskRow(t,{showDay:true})).join('');
+      if (w.files.length) h += '<div class="files">📁 '+w.files.length+' file'+(w.files.length>1?'s':'')+' (open on your PC)</div>';
+      h += '<div style="padding:4px 0 10px;display:flex;gap:8px"><button class="btn" data-wsedit="'+esc(w.id)+'">Edit notes</button></div>';
+    } else {
+      const next = w.steps.find(s => !s.done);
+      h += '<div class="notes" data-wsopen="'+esc(w.id)+'">'+(next ? 'Next: '+esc(next.text) : 'No next steps')+(left>1?' <span style="color:var(--faint)">(+'+(left-1)+' more)</span>':'')+'</div>';
+    }
+    h += '</div></div>';
+  });
+  if (!list.length) h = '<div class="card"><div class="empty" style="padding-top:14px">No workstreams yet. Sync with your PC to bring them in.</div></div>';
+  h += '<button class="btn block" data-act="newws">+ New workstream</button>';
+  return ['Work', list.filter(w => w.status !== 'done').length+' active workstreams', h];
+}
+let RF = 'all', RS = 'inbox';
+function viewRadar(){
+  const cards = S.radar.cards;
+  const pass = c => (RF === 'all' || c.feed === RF) && (RS === 'inbox' ? ['new','progress','research'].includes(c.status) : c.status === RS);
+  const ord = {new:0, research:1, progress:2, saved:3, dismissed:4};
+  const list = cards.filter(pass).sort((a,b) => (ord[a.status]-ord[b.status]) || ((b.added||0)-(a.added||0)));
+  let h = '<div class="chips">'+[['all','All','']].concat(FEEDS).map(f => '<button class="chip'+(RF===f[0]?' on':'')+'" data-rf="'+f[0]+'">'+(f[2]?f[2]+' ':'')+esc(f[1])+'</button>').join('')+'</div>';
+  h += '<div class="seg">'+[['inbox','To look at'],['saved','Saved'],['dismissed','Dismissed']].map(s => '<button data-rs="'+s[0]+'" class="'+(RS===s[0]?'on':'')+'">'+s[1]+'</button>').join('')+'</div>';
+  h += '<div class="card">';
+  if (!list.length) h += '<div class="empty" style="padding-top:14px">Nothing here.</div>';
+  list.forEach(c => {
+    const f = FEEDS.find(x => x[0]===c.feed) || ['','Other','•'];
+    const st = RSTAT.find(s => s[0]===c.status) || RSTAT[0];
+    h += '<div class="rc"><div class="tt">'+esc(c.title)+'</div>';
+    if (c.why) h += '<div class="why">'+esc(c.why)+'</div>';
+    if (c.action) h += '<div class="act">→ '+esc(c.action)+'</div>';
+    h += '<div class="m"><span>'+f[2]+' '+esc(f[1])+'</span>'+(c.when?'<span>📅 '+esc(dayLabel(c.when))+(c.time?' '+esc(fmtTime(c.time)):'')+'</span>':'')+(c.source?'<span>'+esc(c.source)+'</span>':'')+'<span class="pill">'+esc(st[1])+'</span></div>';
+    h += '<div class="btns">';
+    if (c.url && isWeb(c.url)) h += '<button class="btn" data-url="'+esc(webUrl(c.url))+'">Open</button>';
+    if (c.status !== 'saved') h += '<button class="btn pri" data-rc="'+esc(c.id)+'|saved">Save</button>';
+    if (c.status !== 'progress') h += '<button class="btn" data-rc="'+esc(c.id)+'|progress">Doing it</button>';
+    if (c.when && c.status !== 'dismissed') h += '<button class="btn" data-rctask="'+esc(c.id)+'">Add to tasks</button>';
+    if (c.status !== 'dismissed') h += '<button class="btn danger" data-rc="'+esc(c.id)+'|dismissed">Dismiss</button>';
+    else h += '<button class="btn" data-rc="'+esc(c.id)+'|new">Bring back</button>';
+    h += '</div></div>';
+  });
+  h += '</div>';
+  return ['Radar', list.length+' card'+(list.length===1?'':'s'), h];
+}
+function viewMore(){
+  let h = '<div class="card"><div class="h"><h2>Sync with your PC</h2></div>';
+  if (!GH.token) h += '<div class="note">Not set up yet. Your changes are saved on this phone.</div><div style="padding:0 16px 16px"><button class="btn pri block" data-act="sync">Set up sync</button></div>';
+  else h += '<div class="note">'+(GH.error ? '<span class="err">'+esc(GH.error)+'</span>' : GH.last ? 'Last synced <b>'+esc(relTime(GH.last))+'</b>. It syncs by itself when you open the app or make a change.' : 'Not synced yet.')+'</div><div style="padding:0 16px 16px;display:flex;gap:8px"><button class="btn pri" style="flex:1" data-act="syncnow">Sync now</button><button class="btn" data-act="sync">Settings</button></div>';
+  h += '</div>';
+  const groups = {}; S.links.forEach(l => { (groups[l.group||'Links'] = groups[l.group||'Links'] || []).push(l); });
+  Object.keys(groups).forEach(g => {
+    h += '<div class="card"><div class="h"><h2>'+esc(g)+'</h2></div>'+groups[g].map(l => isWeb(l.target)
+      ? '<a class="link" href="'+esc(webUrl(l.target))+'" target="_blank" rel="noopener"><span class="ic">↗</span><div class="body"><div>'+esc(l.name)+'</div><div class="sm">'+esc(String(l.target).replace(/^https?:\/\//,'').slice(0,40))+'</div></div></a>'
+      : '<div class="link pc"><span class="ic">🖥</span><div class="body"><div>'+esc(l.name)+'</div><div class="sm">Opens on your PC</div></div></div>').join('')+'</div>';
+  });
+  h += '<button class="btn block" data-act="newlink" style="margin-bottom:14px">+ Add a website link</button>';
+  h += '<div class="card"><div class="h"><h2>Backup by hand (OneDrive)</h2></div><div class="note">Use these if GitHub sync isn’t working. <b>Get from PC</b>: pick <i>Dashboard App › data › hub-data.json</i> in OneDrive. <b>Send to PC</b>: save the file into <i>Dashboard App › data › inbox</i>; the PC app merges it within a minute.</div><div style="padding:0 16px 16px;display:flex;gap:8px"><label class="btn" style="flex:1">Get from PC<input type="file" id="importfile" accept=".json,application/json" hidden></label><button class="btn" style="flex:1" data-act="export">Send to PC</button></div></div>';
+  h += '<div class="card"><div class="h"><h2>Look</h2></div><div style="padding:4px 16px 16px"><div class="seg" style="margin:0">'+[['','Auto'],['light','Light'],['dark','Dark']].map(t => '<button data-settheme="'+t[0]+'" class="'+((S.settings.theme||'')===t[0]?'on':'')+'">'+t[1]+'</button>').join('')+'</div></div></div>';
+  return ['More', 'Links, sync and settings', h];
+}
+
+/* ============ actions ============ */
+function addQuick(text){
+  const p = parseQuick(text);
+  const t = {id:uid(), text:p.text, due:p.due || (CUR==='today' ? today() : null), time:p.time, repeat:p.repeat, ws:p.ws, important:p.important, done:false, created:Date.now()};
+  S.tasks.push(t); save(); render();
+  toast('Added'+(t.due ? ' for '+dayLabel(t.due).toLowerCase()+(t.time?' '+fmtTime(t.time):'') : ''));
+}
+function toggleTask(id){
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const snap = JSON.stringify(S);
+  if (!t.done && t.repeat){
+    S.tasks.push(Object.assign({}, t, {id:uid(), done:true, doneAt:Date.now(), doneDate:today(), repeat:'', repeatOf:t.id}));
+    t.due = nextRepeat(t.repeat, t.due);
+    save(); render(); toast('Done. Next one: '+dayLabel(t.due), 'Undo', () => { S = JSON.parse(snap); save(); render(); });
+    return;
+  }
+  t.done = !t.done; t.doneAt = t.done ? Date.now() : null; t.doneDate = t.done ? today() : null;
+  if (t.ws){ const w = wsById(t.ws); if (w) w.updated = Date.now(); }
+  save(); render();
+  if (t.done) toast('Done', 'Undo', () => { S = JSON.parse(snap); save(); render(); });
+}
+function editTask(id){
+  const isNew = !id; const t = isNew ? {id:uid(), text:'', due:today(), time:null, repeat:'', ws:null, important:false, done:false, created:Date.now(), notes:''} : S.tasks.find(x => x.id === id);
+  if (!t) return;
+  sheet('<h3>'+(isNew?'New task':'Task')+'</h3>'+
+    '<div class="f"><label>Task</label><input id="f-text" value="'+esc(t.text)+'"></div>'+
+    '<div class="f2"><div class="f"><label>Date</label><input type="date" id="f-due" value="'+esc(t.due||'')+'"></div><div class="f"><label>Time</label><input type="time" id="f-time" value="'+esc(t.time||'')+'"></div></div>'+
+    '<div class="f"><label>Repeats</label><select id="f-rep">'+REPEATS.map(r => '<option value="'+r[0]+'"'+(t.repeat===r[0]?' selected':'')+'>'+r[1]+'</option>').join('')+'</select></div>'+
+    '<div class="f"><label>Workstream</label><select id="f-ws"><option value="">None</option>'+S.workstreams.map(w => '<option value="'+esc(w.id)+'"'+(t.ws===w.id?' selected':'')+'>'+esc(w.title)+'</option>').join('')+'</select></div>'+
+    '<div class="f"><label>Notes</label><textarea id="f-notes">'+esc(t.notes||'')+'</textarea></div>'+
+    '<div class="sw"><span>★ Important</span><input type="checkbox" id="f-imp"'+(t.important?' checked':'')+'></div>'+
+    '<div class="row-btns">'+(isNew?'':'<button class="btn danger" id="f-del">Delete</button>')+'<button class="btn pri" id="f-save">Save</button></div>', s => {
+      $('#f-save', s).onclick = () => {
+        const text = $('#f-text', s).value.trim(); if (!text){ $('#f-text', s).focus(); return; }
+        Object.assign(t, {text, due:$('#f-due', s).value||null, time:$('#f-time', s).value||null, repeat:$('#f-rep', s).value, ws:$('#f-ws', s).value||null, important:$('#f-imp', s).checked, notes:$('#f-notes', s).value.trim()});
+        if (t.repeat && !t.due) t.due = today();
+        if (isNew) S.tasks.push(t);
+        save(); closeSheet(); render(); toast(isNew?'Task added':'Saved');
+      };
+      const del = $('#f-del', s); if (del) del.onclick = () => { const snap = JSON.stringify(S); S.tasks = S.tasks.filter(x => x.id !== t.id); save(); closeSheet(); render(); toast('Deleted', 'Undo', () => { S = JSON.parse(snap); save(); render(); }); };
+      if (isNew) setTimeout(() => $('#f-text', s).focus(), 250);
+    });
+}
+function toggleStep(wid, sid){
+  const w = wsById(wid); if (!w) return; const s = w.steps.find(x => x.id === sid); if (!s) return;
+  s.done = !s.done; w.updated = Date.now(); save(); render();
+  if (s.done) toast('Step done', 'Undo', () => { s.done = false; save(); render(); });
+}
+function pickStatus(wid){
+  const w = wsById(wid); if (!w) return;
+  sheet('<h3>'+esc(w.title)+'</h3>'+STATUSES.map(s => '<button class="btn block" style="margin-bottom:8px;justify-content:flex-start" data-setstat="'+s[0]+'"><span class="pill '+s[0]+'">'+s[1]+'</span>'+(w.status===s[0]?' ✓':'')+'</button>').join(''), el => {
+    $$('[data-setstat]', el).forEach(b => b.onclick = () => { w.status = b.dataset.setstat; w.updated = Date.now(); save(); closeSheet(); render(); });
+  });
+}
+function editWs(id){
+  const isNew = !id; const w = isNew ? {id:uid(), title:'', status:'ontrack', notes:'', steps:[], files:[], updated:Date.now()} : wsById(id);
+  if (!w) return;
+  sheet('<h3>'+(isNew?'New workstream':'Edit workstream')+'</h3><div class="f"><label>Name</label><input id="w-title" value="'+esc(w.title)+'"></div><div class="f"><label>Notes</label><textarea id="w-notes" style="height:140px">'+esc(w.notes||'')+'</textarea></div><div class="row-btns"><button class="btn pri" id="w-save">Save</button></div>', s => {
+    $('#w-save', s).onclick = () => { const t = $('#w-title', s).value.trim(); if (!t){ $('#w-title', s).focus(); return; }
+      w.title = t; w.notes = $('#w-notes', s).value.trim(); w.updated = Date.now(); if (isNew){ S.workstreams.push(w); OPENWS = w.id; } save(); closeSheet(); render(); };
+  });
+}
+function setCard(id, status){
+  const c = S.radar.cards.find(x => x.id === id); if (!c) return;
+  const prev = c.status; c.status = status;
+  const act = {saved:'save', dismissed:'dismiss', progress:'progress', research:'research'}[status];
+  if (act) S.radar.feedback.push({at:Date.now(), card:c.id, title:c.title, feed:c.feed, act});
+  save(); render();
+  toast(status === 'dismissed' ? 'Dismissed' : status === 'saved' ? 'Saved' : 'Updated', 'Undo', () => { c.status = prev; save(); render(); });
+}
+function cardToTask(id){
+  const c = S.radar.cards.find(x => x.id === id); if (!c) return;
+  S.tasks.push({id:uid(), text:c.title, due:c.when||null, time:c.time||null, repeat:'', ws:c.ws||null, important:false, done:false, created:Date.now(), notes:[c.why, c.url].filter(Boolean).join('\n')});
+  if (c.status === 'new') c.status = 'progress';
+  save(); render(); toast('Added to tasks'+(c.when ? ' for '+dayLabel(c.when).toLowerCase() : ''));
+}
+function addLink(){
+  sheet('<h3>Add a website link</h3><div class="f"><label>Name</label><input id="l-name"></div><div class="f"><label>Web address</label><input id="l-url" type="url" placeholder="https://" autocapitalize="off"></div><div class="f"><label>Group</label><input id="l-grp" value="Everyday"></div><div class="sw"><span>Pin to Today</span><input type="checkbox" id="l-pin"></div><div class="row-btns"><button class="btn pri" id="l-save">Save</button></div>', s => {
+    $('#l-save', s).onclick = () => { let u = $('#l-url', s).value.trim(); const n = $('#l-name', s).value.trim() || u; if (!u) return; if (!/^https?:\/\//i.test(u)) u = 'https://'+u;
+      S.links.push({id:uid(), name:n, target:u, group:$('#l-grp', s).value.trim()||'Links', pinned:$('#l-pin', s).checked}); save(); closeSheet(); render(); };
+  });
+}
+function openSync(){
+  sheet('<h3>Sync with your PC</h3>'+
+    '<div class="note" style="padding:0 0 10px">Your phone and PC each keep a full copy and work offline. When online, they swap changes through a private file in your GitHub. Paste the same access key here and in the PC app (Settings › Phone sync).</div>'+
+    '<label class="btn pri block" style="margin-bottom:8px">Get the key from my PC (OneDrive)<input type="file" class="keyfile" accept=".json,application/json" hidden></label>'+
+    '<div class="note" style="padding:0 0 12px">In OneDrive, open <i>Desktop › Design Labs › Dashboard App › data</i> and pick <b>phone-key.json</b>. Or paste the key below.</div>'+
+    '<div class="f"><label>GitHub access key</label><input id="g-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" value="'+esc(GH.token)+'"></div>'+
+    '<div class="f"><label>Sync repo</label><input id="g-repo" autocapitalize="off" spellcheck="false" value="'+esc(GH.repo)+'"></div>'+
+    '<div class="row-btns">'+(GH.token?'<button class="btn danger" id="g-off">Turn off</button>':'')+'<button class="btn pri" id="g-save">Save and sync</button></div>', s => {
+      $('#g-save', s).onclick = async () => {
+        const tok = $('#g-token', s).value.trim(), repo = $('#g-repo', s).value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,'');
+        if (!tok){ $('#g-token', s).focus(); return; }
+        try { localStorage.setItem('hub-gh-token', tok); localStorage.setItem('hub-gh-repo', repo || 'hughw2003-afk/personal-hub-sync'); } catch(_){}
+        GH.error = ''; closeSheet(); await syncNow(true); render();
+      };
+      const off = $('#g-off', s); if (off) off.onclick = () => { try { localStorage.removeItem('hub-gh-token'); } catch(_){} GH.last = 0; GH.error = ''; closeSheet(); render(); toast('Sync turned off. Changes stay on this phone.'); };
+    });
+}
+async function exportFile(){
+  const body = JSON.stringify(Object.assign({kind:'hub-snapshot', source:'iPhone'}, S));
+  const name = 'from-iphone-'+today()+'-'+Date.now().toString(36)+'.json';
+  const file = new File([body], name, {type:'application/json'});
+  try {
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Personal Hub data'}); return; }
+  } catch(e){ if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+function importFile(f){
+  const r = new FileReader();
+  r.onload = () => { try { const d = JSON.parse(String(r.result).replace(/^\uFEFF/, ''));
+      if (d && d.kind === 'hub-setup' && d.token){ try { localStorage.setItem('hub-gh-token', String(d.token)); if (d.repo) localStorage.setItem('hub-gh-repo', String(d.repo)); } catch(_){} GH.error = ''; closeSheet(); toast('Sync key added'); syncNow(true); return; }
+      if (!d || typeof d !== 'object' || !(d.tasks || d.workstreams)) throw new Error('This isn’t a Personal Hub data file');
+      const before = canon(S); adopt(mergeData(S, d)); S.savedAt = Date.now(); persist(); toast(canon(S) === before ? 'Already up to date' : 'Brought in your PC’s data'); syncNow(); }
+    catch(e){ toast('Couldn’t read that file: '+String(e.message||e).slice(0,80)); } };
+  r.readAsText(f);
+}
+function applyTheme(){ const t = S.settings.theme || ''; if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-tab],[data-tick],[data-task],[data-step],[data-wsstat],[data-wsopen],[data-wsedit],[data-rc],[data-rctask],[data-rf],[data-rs],[data-tf],[data-url],[data-act],[data-settheme],#syncdot');
+  if (!el) return;
+  const d = el.dataset;
+  if (el.id === 'syncdot'){ GH.token ? syncNow(true) : openSync(); return; }
+  if (d.tab) return go(d.tab);
+  if (d.tick) return toggleTask(d.tick);
+  if (d.task) return editTask(d.task);
+  if (d.step){ const [w, s] = d.step.split('|'); return toggleStep(w, s); }
+  if (d.wsstat){ e.stopPropagation(); return pickStatus(d.wsstat); }
+  if (d.wsedit) return editWs(d.wsedit);
+  if (d.wsopen){ OPENWS = OPENWS === d.wsopen ? null : d.wsopen; return render(); }
+  if (d.rc){ const [id, st] = d.rc.split('|'); return setCard(id, st); }
+  if (d.rctask) return cardToTask(d.rctask);
+  if (d.rf){ RF = d.rf; return render(); }
+  if (d.rs){ RS = d.rs; return render(); }
+  if (d.tf){ TFILTER = d.tf; return render(); }
+  if (d.url) return openUrl(d.url);
+  if (d.settheme !== undefined){ S.settings.theme = d.settheme; save(); applyTheme(); return render(); }
+  if (d.act === 'newtask') return editTask(null);
+  if (d.act === 'newws') return editWs(null);
+  if (d.act === 'newlink') return addLink();
+  if (d.act === 'sync') return openSync();
+  if (d.act === 'syncnow') return syncNow(true);
+  if (d.act === 'export') return exportFile();
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'qa'){ const v = $('#qain').value.trim(); if (v) addQuick(v); return; }
+  const ws = e.target.dataset.addstep;
+  if (ws){ const inp = $('input', e.target), v = inp.value.trim(); if (!v) return; const w = wsById(ws); if (!w) return; w.steps.push({id:uid(), text:v, done:false}); w.updated = Date.now(); save(); render(); const again = $('[data-addstep="'+ws+'"] input'); if (again) again.focus(); }
+});
+document.addEventListener('change', e => { if ((e.target.id === 'importfile' || e.target.classList.contains('keyfile')) && e.target.files[0]) importFile(e.target.files[0]); });
+
+/* ============ start ============ */
+load(); applyTheme();
+if (rollRepeats()) save();
+render();
+syncNow();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ if (rollRepeats()) save(); render(); syncNow(); } });
+window.addEventListener('online', () => syncNow());
+setInterval(() => { if (document.visibilityState === 'visible') syncNow(); }, 120000);
+setInterval(syncState, 30000);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
