@@ -12,7 +12,7 @@ back onto the step, so it shows on the workstream card in both apps.
   python3 tools/claude_asks.py set WS STEP failed --reply "Why it couldn't be done"
 
 Statuses: working | done (answered) | needs (Hugh must decide or act) | failed.
---finish also ticks the step off. Needs the GitHub CLI (gh) with access to the sync repo.
+--finish also ticks the step off. --summary "..." adds a dated one-line update to the workstream's notes. Needs the GitHub CLI (gh) with access to the sync repo.
 """
 import argparse, base64, json, subprocess, sys, time
 
@@ -78,6 +78,9 @@ def cmd_set(a):
             s['askLink'] = a.link
         if a.finish:
             s['done'] = True
+        if a.summary:
+            line = '\u2726 ' + time.strftime('%d %b') + ': ' + a.summary.strip()[:200]
+            w['notes'] = (w.get('notes') or '').rstrip() + ('\n' if w.get('notes') else '') + line
         w['updated'] = now
         w['_m'] = now
         d['savedAt'] = now
@@ -103,6 +106,7 @@ s.add_argument('ws'); s.add_argument('step')
 s.add_argument('status', choices=['working', 'done', 'needs', 'failed'])
 s.add_argument('--reply'); s.add_argument('--reply-file'); s.add_argument('--link')
 s.add_argument('--finish', action='store_true')
+s.add_argument('--summary', help='one line added to the workstream notes as a dated update')
 s.set_defaults(fn=cmd_set)
 a = p.parse_args()
 a.fn(a)
