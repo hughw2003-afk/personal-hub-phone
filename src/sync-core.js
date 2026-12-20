@@ -31,7 +31,8 @@ function mergeData(a, b){
     const nl = getColl(newer, p), ol = getColl(older, p);
     const om = new Map(ol.filter(x => x && x.id).map(x => [x.id, x]));
     const have = new Set();
-    let out = nl.filter(x => x).map(x => { have.add(x.id); const o = om.get(x.id); return o && (o._m||0) > (x._m||0) ? o : x; });
+    let out = nl.filter(x => x).map(x => { have.add(x.id); const o = om.get(x.id); const win = o && (o._m||0) > (x._m||0) ? o : x;
+      return o && p[0] === 'workstreams' ? keepAsks(win, win === o ? x : o) : win; });
     out = out.concat(ol.filter(x => x && !have.has(x.id)));
     // A deleted item stays deleted, unless it was changed after it was deleted.
     out = out.filter(x => !del[x.id] || (x._m||0) > del[x.id]);
@@ -49,6 +50,25 @@ function mergeData(a, b){
   ['calendar','coursework'].forEach(k => { const x = a[k], y = b[k]; if (x || y){ const pick = !x ? y : !y ? x : ((y.syncedAt||0) > (x.syncedAt||0) ? y : x); m[k] = JSON.parse(JSON.stringify(pick)); } });
   m.savedAt = Math.max(a.savedAt||0, b.savedAt||0);
   return m;
+}
+
+/* ---- Ask Claude: a next step can be sent to Claude as a prompt ----
+   On a step: ask = 'queued' | 'working' | 'done' | 'needs' | 'failed' | '' (cancelled); askAt = when it changed in the app;
+   reply = Claude's answer and replyAt = when, both written into the sync file by the scheduled Claude run. */
+const ASK_PREFIX = /^\s*(?:@claude\b|ask claude\b|claude\s*[:,])\s*[:,-]?\s*/i;
+// "@claude find three examples" -> "find three examples"; anything else -> null.
+function askFromText(t){ const m = String(t||'').match(ASK_PREFIX); const rest = m ? String(t).slice(m[0].length).trim() : ''; return rest || null; }
+function askQueue(s){ s.ask = 'queued'; s.askAt = Date.now(); delete s.reply; delete s.replyAt; }
+function askCancel(s){ s.ask = ''; s.askAt = Date.now(); }
+const ASK_LABEL = {queued:'Waiting for Claude', working:'Claude is on it', done:'Claude replied', needs:'Claude needs you', failed:'Claude couldn’t do it'};
+const askStamp = s => Math.max(s.askAt||0, s.replyAt||0);
+// Two copies of one workstream: keep the newest Claude status on each step, whichever copy won.
+function keepAsks(win, lose){
+  const ls = new Map(((lose||{}).steps||[]).map(s => [s.id, s]));
+  if (!(win.steps||[]).some(s => { const o = ls.get(s.id); return o && askStamp(o) > askStamp(s); })) return win;
+  win = JSON.parse(JSON.stringify(win));
+  win.steps.forEach(s => { const o = ls.get(s.id); if (o && askStamp(o) > askStamp(s)) ['ask','askAt','reply','replyAt','askLink'].forEach(k => { if (o[k] === undefined) delete s[k]; else s[k] = o[k]; }); });
+  return win;
 }
 
 /* ---- GitHub sync: one private file both apps read and write when online ---- */

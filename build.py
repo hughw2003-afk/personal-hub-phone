@@ -10,6 +10,6 @@ html = html.replace('__VERSION__', ver)
 open(os.path.join(dist, 'index.html'), 'w', encoding='utf-8').write(html)
 sw = open(os.path.join(src, 'sw.js'), encoding='utf-8').read().replace('__VERSION__', ver)
 open(os.path.join(dist, 'sw.js'), 'w', encoding='utf-8').write(sw)
-for f in ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']:
+for f in [f for f in ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'] if os.path.exists(os.path.join(src, f))]:
     shutil.copy(os.path.join(src, f), os.path.join(dist, f))
 print('built', ver)

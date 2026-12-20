@@ -127,6 +127,11 @@ main{padding:4px 16px calc(var(--sb) + 96px)}
 .toast button{color:var(--accent-soft);font-weight:700}
 .note{font-size:14.5px;color:var(--muted);padding:4px 16px 14px}
 .note b{color:var(--ink)}
+.askp{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;background:var(--info-soft);color:var(--info);margin-top:5px}
+.askp.needs,.askp.failed{background:var(--warn-soft);color:var(--warn)} .askp.done{background:var(--accent-soft);color:var(--accent)}
+.askr{font-size:14px;color:var(--muted);margin-top:5px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.reply{white-space:pre-wrap;font-size:15.5px;line-height:1.45;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;max-height:50vh;overflow-y:auto}
+.ws .add .btn.cl{padding:0 11px;color:var(--info)}
 ol.steps-help{margin:4px 0 14px;padding-left:22px;color:var(--ink);font-size:15px}
 ol.steps-help li{margin-bottom:6px}
 .err{color:var(--danger)}
@@ -155,6 +160,10 @@ const STATUSES = [['ontrack','On track'],['atrisk','At risk'],['blocked','Blocke
 const REPEATS = [['','Does not repeat'],['daily','Every day'],['weekdays','Every weekday'],['weekly','Every week'],['monthly','Every month']];
 const FEEDS = [['ucl','UCL','\u{1F393}'],['opps','Opportunities','\u{1F680}'],['reading','Reading','\u{1F4F0}'],['ede','EDE','\u{1F4DA}'],['projects','Projects','\u{1F6E0}\uFE0F']];
 const RSTAT = [['new','New'],['progress','In progress'],['saved','Saved'],['research','Research further'],['dismissed','Dismissed']];
+function askBits(w, s){
+  if (!s.ask) return '';
+  return '<span class="askp '+esc(s.ask)+'">✦ '+esc(ASK_LABEL[s.ask]||s.ask)+'</span>'+(s.reply ? '<div class="askr">'+esc(s.reply)+'</div>' : '');
+}
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
 
 /* ---- dates ---- */
@@ -377,9 +386,12 @@ function viewToday(){
   // next 7 days
   const soon = open.filter(t => t.due && t.due > td && t.due <= addDays(td,7)).sort((a,b) => (a.due+(a.time||'')).localeCompare(b.due+(b.time||'')));
   if (soon.length) h += '<div class="card"><div class="h"><h2>Next 7 days</h2></div>'+soon.map(t => taskRow(t, {showDay:true})).join('')+'</div>';
+  // replies from Claude not yet opened
+  const fromC = []; S.workstreams.forEach(w => w.steps.forEach(s => { if ((s.ask === 'done' || s.ask === 'needs' || s.ask === 'failed') && (s.askSeen||0) < (s.replyAt||0)) fromC.push([w, s]); }));
+  if (fromC.length) h += '<div class="card"><div class="h"><h2>✦ From Claude</h2></div>'+fromC.map(([w,s]) => '<div class="item"><div class="body" data-stepmenu="'+esc(w.id)+'|'+esc(s.id)+'"><div class="t">'+esc(s.text)+'</div><div class="m"><span>'+esc(w.title)+'</span></div>'+askBits(w, s)+'</div></div>').join('')+'</div>';
   // next steps
   const steps = S.workstreams.filter(w => w.status !== 'done' && w.status !== 'paused').map(w => [w, w.steps.find(s => !s.done)]).filter(x => x[1]);
-  if (steps.length) h += '<div class="card"><div class="h"><h2>Next steps</h2></div>'+steps.slice(0,8).map(([w,s]) => '<div class="item"><button class="chk sq" data-step="'+esc(w.id)+'|'+esc(s.id)+'">'+TICK+'</button><div class="body"><div class="t">'+esc(s.text)+'</div><div class="m"><span>'+esc(w.title)+'</span></div></div></div>').join('')+'</div>';
+  if (steps.length) h += '<div class="card"><div class="h"><h2>Next steps</h2></div>'+steps.slice(0,8).map(([w,s]) => '<div class="item"><button class="chk sq" data-step="'+esc(w.id)+'|'+esc(s.id)+'">'+TICK+'</button><div class="body" data-stepmenu="'+esc(w.id)+'|'+esc(s.id)+'"><div class="t">'+esc(s.text)+'</div><div class="m"><span>'+esc(w.title)+'</span></div>'+askBits(w, s)+'</div></div>').join('')+'</div>';
   // pinned web links
   const pins = S.links.filter(l => l.pinned && isWeb(l.target));
   if (pins.length) h += '<div class="chips">'+pins.map(l => '<a class="chip" href="'+esc(webUrl(l.target))+'" target="_blank" rel="noopener">'+esc(l.name)+'</a>').join('')+'</div>';
@@ -417,8 +429,9 @@ function viewWork(){
     if (w.group) h += '<div class="grp">'+esc(w.group)+'</div>';
     if (open){
       if (w.notes) h += '<div class="notes">'+esc(w.notes)+'</div>';
-      h += '<div class="steps">'+w.steps.map(s => '<div class="item'+(s.done?' done':'')+'"><button class="chk sq'+(s.done?' on':'')+'" data-step="'+esc(w.id)+'|'+esc(s.id)+'">'+TICK+'</button><div class="body"><div class="t">'+esc(s.text)+'</div></div></div>').join('')+'</div>';
-      h += '<form class="add" data-addstep="'+esc(w.id)+'"><input placeholder="Add a next step" enterkeyhint="done"><button class="btn">Add</button></form>';
+      h += '<div class="steps">'+w.steps.map(s => '<div class="item'+(s.done?' done':'')+'"><button class="chk sq'+(s.done?' on':'')+'" data-step="'+esc(w.id)+'|'+esc(s.id)+'">'+TICK+'</button><div class="body" data-stepmenu="'+esc(w.id)+'|'+esc(s.id)+'"><div class="t">'+esc(s.text)+'</div>'+askBits(w, s)+'</div></div>').join('')+'</div>';
+      h += '<form class="add" data-addstep="'+esc(w.id)+'"><input placeholder="Add a next step" enterkeyhint="done"><button class="btn">Add</button><button class="btn cl" name="claude" value="1" title="Send to Claude">✦ Claude</button></form>';
+      h += '<div class="files" style="padding-top:0">✦ Claude: Claude does the step next time it checks (about hourly) and writes back here. Or start a step with “@claude”.</div>';
       const tasks = S.tasks.filter(t => t.ws === w.id && !t.done);
       if (tasks.length) h += '<div class="glabel" style="padding-left:0">Tasks</div>'+tasks.map(t => taskRow(t,{showDay:true})).join('');
       if (w.files.length) h += '<div class="files">📁 '+w.files.length+' file'+(w.files.length>1?'s':'')+' (open on your PC)</div>';
@@ -527,6 +540,31 @@ function toggleStep(wid, sid){
   s.done = !s.done; w.updated = Date.now(); save(); render();
   if (s.done) toast('Step done', 'Undo', () => { s.done = false; save(); render(); });
 }
+function stepMenu(wid, sid){
+  const w = wsById(wid); if (!w) return; const s = w.steps.find(x => x.id === sid); if (!s) return;
+  if (s.reply && (s.askSeen||0) < (s.replyAt||0)){ s.askSeen = s.replyAt; save(); }
+  const live = s.ask === 'queued' || s.ask === 'working';
+  let h = '<h3>'+esc(s.text)+'</h3><div class="note" style="padding:0 0 10px">'+esc(w.title)+(s.ask ? ' · '+esc(ASK_LABEL[s.ask]||'')+(s.replyAt ? ' '+esc(dayLabel(ymd(new Date(s.replyAt))).toLowerCase()) : '') : '')+'</div>';
+  if (s.reply) h += '<div class="reply">'+esc(s.reply)+'</div>';
+  if (s.askLink) h += '<button class="btn block" style="margin-bottom:8px" data-sm="link">Open what Claude made</button>';
+  if (s.ask === 'needs' || s.ask === 'done') h += '<div class="f"><label>Reply to Claude (sends it again with your note)</label><textarea id="sm-note" placeholder="e.g. yes, go with option 2"></textarea></div>';
+  h += '<button class="btn block pri" style="margin-bottom:8px" data-sm="ask">'+(live ? 'Cancel the request to Claude' : s.ask ? '✦ Ask Claude again' : '✦ Ask Claude to do this')+'</button>';
+  h += '<button class="btn block" style="margin-bottom:8px" data-sm="done">'+(s.done ? 'Mark not done' : 'Mark step done')+'</button>';
+  h += '<button class="btn block danger" data-sm="del">Remove step</button>';
+  sheet(h, el => {
+    $$('[data-sm]', el).forEach(b => b.onclick = () => {
+      const a = b.dataset.sm;
+      if (a === 'link') return openUrl(s.askLink);
+      if (a === 'ask'){
+        if (live){ askCancel(s); toast('Request cancelled'); }
+        else { const n = $('#sm-note', el); const note = n && n.value.trim(); if (note) s.text = s.text + '\n↳ ' + note; askQueue(s); toast('Sent to Claude. It picks this up next time it checks.'); }
+      }
+      if (a === 'done') s.done = !s.done;
+      if (a === 'del') w.steps = w.steps.filter(x => x.id !== s.id);
+      w.updated = Date.now(); save(); closeSheet(); render(); syncNow();
+    });
+  });
+}
 function pickStatus(wid){
   const w = wsById(wid); if (!w) return;
   sheet('<h3>'+esc(w.title)+'</h3>'+STATUSES.map(s => '<button class="btn block" style="margin-bottom:8px;justify-content:flex-start" data-setstat="'+s[0]+'"><span class="pill '+s[0]+'">'+s[1]+'</span>'+(w.status===s[0]?' ✓':'')+'</button>').join(''), el => {
@@ -599,7 +637,7 @@ function importFile(f){
 function applyTheme(){ const t = S.settings.theme || ''; if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
 
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-tab],[data-tick],[data-task],[data-step],[data-wsstat],[data-wsopen],[data-wsedit],[data-rc],[data-rctask],[data-rf],[data-rs],[data-tf],[data-url],[data-act],[data-settheme],#syncdot');
+  const el = e.target.closest('[data-tab],[data-tick],[data-task],[data-step],[data-stepmenu],[data-wsstat],[data-wsopen],[data-wsedit],[data-rc],[data-rctask],[data-rf],[data-rs],[data-tf],[data-url],[data-act],[data-settheme],#syncdot');
   if (!el) return;
   const d = el.dataset;
   if (el.id === 'syncdot'){ GH.token ? syncNow(true) : openSync(); return; }
@@ -607,6 +645,7 @@ document.addEventListener('click', e => {
   if (d.tick) return toggleTask(d.tick);
   if (d.task) return editTask(d.task);
   if (d.step){ const [w, s] = d.step.split('|'); return toggleStep(w, s); }
+  if (d.stepmenu){ const [w, s] = d.stepmenu.split('|'); return stepMenu(w, s); }
   if (d.wsstat){ e.stopPropagation(); return pickStatus(d.wsstat); }
   if (d.wsedit) return editWs(d.wsedit);
   if (d.wsopen){ OPENWS = OPENWS === d.wsopen ? null : d.wsopen; return render(); }
@@ -628,7 +667,12 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'qa'){ const v = $('#qain').value.trim(); if (v) addQuick(v); return; }
   const ws = e.target.dataset.addstep;
-  if (ws){ const inp = $('input', e.target), v = inp.value.trim(); if (!v) return; const w = wsById(ws); if (!w) return; w.steps.push({id:uid(), text:v, done:false}); w.updated = Date.now(); save(); render(); const again = $('[data-addstep="'+ws+'"] input'); if (again) again.focus(); }
+  if (ws){ const inp = $('input', e.target), v = inp.value.trim(); if (!v) return; const w = wsById(ws); if (!w) return;
+    const viaBtn = e.submitter && e.submitter.name === 'claude', asked = askFromText(v);
+    const st = {id:uid(), text:asked || v, done:false}; if (viaBtn || asked) askQueue(st);
+    w.steps.push(st); w.updated = Date.now(); save(); render();
+    if (st.ask){ toast('Sent to Claude. It picks this up next time it checks.'); syncNow(); }
+    const again = $('[data-addstep="'+ws+'"] input'); if (again) again.focus(); }
 });
 document.addEventListener('change', e => { if ((e.target.id === 'importfile' || e.target.classList.contains('keyfile')) && e.target.files[0]) importFile(e.target.files[0]); });
 
