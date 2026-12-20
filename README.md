@@ -10,3 +10,4 @@ An offline home-screen app (installable web app) that syncs with the PC app.
   PC app: Settings > Phone sync, syncs every minute when online. Phone: on open, after each change, every 2 minutes.
 - Merge: items merge by id; each item carries `_m` (last change time) and the newer change wins; deletions are kept in `deleted`. If you change `mergeData`/`trackChanges`, change `src/sync-core.js` and paste the same block into the PC app.
 - Backup path with no GitHub: More > Send to PC writes a `kind: "hub-snapshot"` file; saved into `Dashboard App\data\inbox\` the PC app merges it whole.
+- Ask Claude: a next step can be sent to Claude ("Claude" button by the add-step box, or start it with `@claude`). It is marked `ask: "queued"` in the sync file; a scheduled Claude run picks it up with `tools/claude_asks.py`, does it, and writes `reply` back onto the step. `keepAsks()` in `sync-core.js` keeps the newest Claude status when copies merge.
