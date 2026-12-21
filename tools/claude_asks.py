@@ -12,27 +12,33 @@ back onto the step, so it shows on the workstream card in both apps.
   python3 tools/claude_asks.py set WS STEP failed --reply "Why it couldn't be done"
 
 Statuses: working | done (answered) | needs (Hugh must decide or act) | failed.
---finish also ticks the step off. --summary "..." adds a dated one-line update to the workstream's notes. Needs the GitHub CLI (gh) with access to the sync repo.
+--finish also ticks the step off. --summary "..." adds a dated one-line update to the workstream's notes. Needs git access to the sync repo (clone at $HUB_SYNC_DIR or /home/user/personal-hub-sync; cloned if missing).
 """
-import argparse, base64, json, subprocess, sys, time
+import argparse, json, os, subprocess, sys, time
 
 REPO, PATH = 'hughw2003-afk/personal-hub-sync', 'hub-data.json'
-API = f'repos/{REPO}/contents/{PATH}'
+# Works on a git clone of the sync repo (the cloud proxy only allows writes by git push).
+DIR = os.environ.get('HUB_SYNC_DIR') or next((d for d in ('/home/user/personal-hub-sync', os.path.expanduser('~/personal-hub-sync'))
+                                              if os.path.isdir(os.path.join(d, '.git'))), '/home/user/personal-hub-sync')
 
 
-def gh(args, payload=None):
-    r = subprocess.run(['gh', 'api', *args] + (['--input', '-'] if payload is not None else []),
-                       input=json.dumps(payload) if payload is not None else None,
-                       capture_output=True, text=True)
-    return r.returncode, r.stdout, r.stderr
+def git(*args, check=True):
+    r = subprocess.run(['git', '-C', DIR, *args], capture_output=True, text=True)
+    if check and r.returncode:
+        sys.exit(f'git {args[0]} failed: {r.stderr.strip()}')
+    return r
 
 
 def fetch():
-    code, out, err = gh([API])
-    if code:
-        sys.exit(f'Could not read {REPO}/{PATH}: {err.strip()}')
-    j = json.loads(out)
-    return json.loads(base64.b64decode(j['content']).decode('utf-8')), j['sha']
+    if not os.path.isdir(os.path.join(DIR, '.git')):
+        r = subprocess.run(['git', 'clone', '-q', '--depth', '1', f'https://github.com/{REPO}', DIR], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f'Could not clone {REPO}: {r.stderr.strip()}')
+    git('fetch', '-q', '--depth', '1', 'origin', 'main')
+    git('checkout', '-q', '-B', 'main', 'origin/main')
+    git('reset', '-q', '--hard', 'origin/main')
+    with open(os.path.join(DIR, PATH), encoding='utf-8') as f:
+        return json.load(f), None
 
 
 def cmd_list(_):
@@ -84,17 +90,13 @@ def cmd_set(a):
         w['updated'] = now
         w['_m'] = now
         d['savedAt'] = now
-        body = {'message': f'Claude: {a.status} on "{s.get("text", "")[:50]}"',
-                'content': base64.b64encode(json.dumps(d, ensure_ascii=False).encode('utf-8')).decode(),
-                'sha': sha}
-        code, out, err = gh(['-X', 'PUT', API], body)
-        if not code:
+        with open(os.path.join(DIR, PATH), 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False)
+        git('-c', 'user.name=Claude', '-c', 'user.email=noreply@anthropic.com', 'commit', '-q', '-am', f'Claude: {a.status} on "{s.get("text", "")[:50]}"')
+        if not git('push', '-q', 'origin', 'HEAD:main', check=False).returncode:
             print(f'Written: {a.status}')
             return
-        if '409' in err or '422' in err or 'does not match' in err:
-            time.sleep(2)
-            continue
-        sys.exit(f'Could not write: {err.strip()}')
+        time.sleep(3)  # someone synced first: start again from their copy
     sys.exit('The sync file kept changing. Try again.')
 
 
