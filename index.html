@@ -128,6 +128,7 @@ main{padding:4px 16px calc(var(--sb) + 96px)}
 .note{font-size:14.5px;color:var(--muted);padding:4px 16px 14px}
 .note b{color:var(--ink)}
 .askp{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:650;padding:3px 9px;border-radius:99px;background:var(--info-soft);color:var(--info);margin-top:5px}
+.askw{font-size:12px;color:var(--muted);margin-left:6px}
 .askp.needs,.askp.failed{background:var(--warn-soft);color:var(--warn)} .askp.done{background:var(--accent-soft);color:var(--accent)}
 .askr{font-size:14px;color:var(--muted);margin-top:5px;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .reply{white-space:pre-wrap;font-size:15.5px;line-height:1.45;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;max-height:50vh;overflow-y:auto}
@@ -162,7 +163,8 @@ const FEEDS = [['ucl','UCL','\u{1F393}'],['opps','Opportunities','\u{1F680}'],['
 const RSTAT = [['new','New'],['progress','In progress'],['saved','Saved'],['research','Research further'],['dismissed','Dismissed']];
 function askBits(w, s){
   if (!s.ask) return '';
-  return '<span class="askp '+esc(s.ask)+'">✦ '+esc(ASK_LABEL[s.ask]||s.ask)+'</span>'+(s.reply ? '<div class="askr">'+esc(s.reply)+'</div>' : '');
+  const ran = askRan(s);
+  return '<span class="askp '+esc(s.ask)+'">✦ '+esc(ASK_LABEL[s.ask]||s.ask)+'</span>'+(ran ? '<span class="askw">'+esc(ran)+'</span>' : '')+(s.reply ? '<div class="askr">'+esc(s.reply)+'</div>' : '');
 }
 const TICK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
 
@@ -315,16 +317,24 @@ function mergeData(a, b){
 const ASK_PREFIX = /^\s*(?:@claude\b|ask claude\b|claude\s*[:,])\s*[:,-]?\s*/i;
 // "@claude find three examples" -> "find three examples"; anything else -> null.
 function askFromText(t){ const m = String(t||'').match(ASK_PREFIX); const rest = m ? String(t).slice(m[0].length).trim() : ''; return rest || null; }
-function askQueue(s){ s.ask = 'queued'; s.askAt = Date.now(); delete s.reply; delete s.replyAt; }
+function askQueue(s){ s.ask = 'queued'; s.askAt = Date.now(); delete s.reply; delete s.replyAt; delete s.askWhere; }
 function askCancel(s){ s.ask = ''; s.askAt = Date.now(); }
 const ASK_LABEL = {queued:'Waiting for Claude', working:'Claude is on it', done:'Claude replied', needs:'Claude needs you', failed:'Claude couldn’t do it'};
+// Where and when Claude last worked on a step, e.g. "Ran online, 22:03" (askWhere is written by tools/claude_asks.py).
+function askRan(s){
+  if (!s.replyAt) return '';
+  const w = s.askWhere ? (s.askWhere === 'online' ? ' online' : ' on '+s.askWhere) : '';
+  const verb = s.ask === 'working' ? 'Started' : w ? 'Ran' : 'Replied';
+  const d = ymd(new Date(s.replyAt));
+  return verb + w + ', ' + (d === today() ? '' : dayLabel(d) + ' ') + timeOf(s.replyAt);
+}
 const askStamp = s => Math.max(s.askAt||0, s.replyAt||0);
 // Two copies of one workstream: keep the newest Claude status on each step, whichever copy won.
 function keepAsks(win, lose){
   const ls = new Map(((lose||{}).steps||[]).map(s => [s.id, s]));
   if (!(win.steps||[]).some(s => { const o = ls.get(s.id); return o && askStamp(o) > askStamp(s); })) return win;
   win = JSON.parse(JSON.stringify(win));
-  win.steps.forEach(s => { const o = ls.get(s.id); if (o && askStamp(o) > askStamp(s)) ['ask','askAt','reply','replyAt','askLink'].forEach(k => { if (o[k] === undefined) delete s[k]; else s[k] = o[k]; }); });
+  win.steps.forEach(s => { const o = ls.get(s.id); if (o && askStamp(o) > askStamp(s)) ['ask','askAt','reply','replyAt','askLink','askWhere'].forEach(k => { if (o[k] === undefined) delete s[k]; else s[k] = o[k]; }); });
   return win;
 }
 
@@ -713,7 +723,7 @@ function stepMenu(wid, sid){
   const w = wsById(wid); if (!w) return; const s = w.steps.find(x => x.id === sid); if (!s) return;
   if (s.reply && (s.askSeen||0) < (s.replyAt||0)){ s.askSeen = s.replyAt; save(); }
   const live = s.ask === 'queued' || s.ask === 'working';
-  let h = '<h3>'+esc(s.text)+'</h3><div class="note" style="padding:0 0 10px">'+esc(w.title)+(s.ask ? ' · '+esc(ASK_LABEL[s.ask]||'')+(s.replyAt ? ' '+esc(dayLabel(ymd(new Date(s.replyAt))).toLowerCase()) : '') : '')+'</div>';
+  let h = '<h3>'+esc(s.text)+'</h3><div class="note" style="padding:0 0 10px">'+esc(w.title)+(s.ask ? ' · '+esc(ASK_LABEL[s.ask]||'')+(s.replyAt ? ' · '+esc(askRan(s)) : '') : '')+'</div>';
   if (s.reply) h += '<div class="reply">'+esc(s.reply)+'</div>';
   if (s.askLink) h += '<button class="btn block" style="margin-bottom:8px" data-sm="link">Open what Claude made</button>';
   if (s.ask === 'needs' || s.ask === 'done') h += '<div class="f"><label>Reply to Claude (sends it again with your note)</label><textarea id="sm-note" placeholder="e.g. yes, go with option 2"></textarea></div>';
