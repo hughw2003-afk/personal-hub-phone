@@ -58,16 +58,24 @@ function mergeData(a, b){
 const ASK_PREFIX = /^\s*(?:@claude\b|ask claude\b|claude\s*[:,])\s*[:,-]?\s*/i;
 // "@claude find three examples" -> "find three examples"; anything else -> null.
 function askFromText(t){ const m = String(t||'').match(ASK_PREFIX); const rest = m ? String(t).slice(m[0].length).trim() : ''; return rest || null; }
-function askQueue(s){ s.ask = 'queued'; s.askAt = Date.now(); delete s.reply; delete s.replyAt; }
+function askQueue(s){ s.ask = 'queued'; s.askAt = Date.now(); delete s.reply; delete s.replyAt; delete s.askWhere; }
 function askCancel(s){ s.ask = ''; s.askAt = Date.now(); }
 const ASK_LABEL = {queued:'Waiting for Claude', working:'Claude is on it', done:'Claude replied', needs:'Claude needs you', failed:'Claude couldn’t do it'};
+// Where and when Claude last worked on a step, e.g. "Ran online, 22:03" (askWhere is written by tools/claude_asks.py).
+function askRan(s){
+  if (!s.replyAt) return '';
+  const w = s.askWhere ? (s.askWhere === 'online' ? ' online' : ' on '+s.askWhere) : '';
+  const verb = s.ask === 'working' ? 'Started' : w ? 'Ran' : 'Replied';
+  const d = ymd(new Date(s.replyAt));
+  return verb + w + ', ' + (d === today() ? '' : dayLabel(d) + ' ') + timeOf(s.replyAt);
+}
 const askStamp = s => Math.max(s.askAt||0, s.replyAt||0);
 // Two copies of one workstream: keep the newest Claude status on each step, whichever copy won.
 function keepAsks(win, lose){
   const ls = new Map(((lose||{}).steps||[]).map(s => [s.id, s]));
   if (!(win.steps||[]).some(s => { const o = ls.get(s.id); return o && askStamp(o) > askStamp(s); })) return win;
   win = JSON.parse(JSON.stringify(win));
-  win.steps.forEach(s => { const o = ls.get(s.id); if (o && askStamp(o) > askStamp(s)) ['ask','askAt','reply','replyAt','askLink'].forEach(k => { if (o[k] === undefined) delete s[k]; else s[k] = o[k]; }); });
+  win.steps.forEach(s => { const o = ls.get(s.id); if (o && askStamp(o) > askStamp(s)) ['ask','askAt','reply','replyAt','askLink','askWhere'].forEach(k => { if (o[k] === undefined) delete s[k]; else s[k] = o[k]; }); });
   return win;
 }
 

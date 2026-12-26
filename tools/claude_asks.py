@@ -12,14 +12,26 @@ back onto the step, so it shows on the workstream card in both apps.
   python3 tools/claude_asks.py set WS STEP failed --reply "Why it couldn't be done"
 
 Statuses: working | done (answered) | needs (Hugh must decide or act) | failed.
+Each write also records where Claude ran (askWhere): "online" on GitHub, else the PC's name; --where overrides it.
+The apps show it as e.g. "Ran online, 22:03".
 --finish also ticks the step off. --summary "..." adds a dated one-line update to the workstream's notes. Needs git access to the sync repo (clone at $HUB_SYNC_DIR or /home/user/personal-hub-sync; cloned if missing).
 """
-import argparse, json, os, subprocess, sys, time
+import argparse, json, os, socket, subprocess, sys, time
 
 REPO, PATH = 'hughw2003-afk/personal-hub-sync', 'hub-data.json'
 # Works on a git clone of the sync repo (the cloud proxy only allows writes by git push).
 DIR = os.environ.get('HUB_SYNC_DIR') or next((d for d in ('/home/user/personal-hub-sync', os.path.expanduser('~/personal-hub-sync'))
                                               if os.path.isdir(os.path.join(d, '.git'))), '/home/user/personal-hub-sync')
+
+
+PC_NAMES = {'hugh': 'Hugh PC', 'desktop-qaarf02': 'laptop'}
+
+
+def where_now():
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        return 'online'
+    h = socket.gethostname().split('.')[0]
+    return PC_NAMES.get(h.lower(), h or 'a PC')
 
 
 def git(*args, check=True):
@@ -78,6 +90,7 @@ def cmd_set(a):
         now = int(time.time() * 1000)
         s['ask'] = a.status
         s['replyAt'] = now
+        s['askWhere'] = (a.where or where_now())[:40]
         if reply is not None:
             s['reply'] = reply[:20000]
         if a.link:
@@ -108,6 +121,7 @@ s.add_argument('ws'); s.add_argument('step')
 s.add_argument('status', choices=['working', 'done', 'needs', 'failed'])
 s.add_argument('--reply'); s.add_argument('--reply-file'); s.add_argument('--link')
 s.add_argument('--finish', action='store_true')
+s.add_argument('--where', help='where Claude ran, shown in the apps (default: online on GitHub, else this PC\'s name)')
 s.add_argument('--summary', help='one line added to the workstream notes as a dated update')
 s.set_defaults(fn=cmd_set)
 a = p.parse_args()
